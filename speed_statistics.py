@@ -8,12 +8,14 @@ reference frames) and CROWD's per-city table, and writes to <output>:
                             864x480 against the original ones and against MiniMax H3)
                             and, with crowd/city_footage.csv (city_footage.py), whether cities with more YouTube
                             footage, people, economic output or an English-speaking country were generated closer to
-                            CROWD's speed, also against guessing one speed for every city; the shape of each set's
+                            CROWD's speed, also against guessing one speed for every city (the real continuations
+                            too, as a control for the few clips per city), and the spread of CROWD's own city medians;
+                            city rank correlations with a permutation p; the shape of each set's
                             speed distribution (spread, share of fast crossings), how MiniMax H3's clip speed follows
                             that of its real continuation, and, with results/appearance/frames.csv, whether clips that
                             kept the look of their city also kept the speed and the crossing; with --veo-real the
                             Veo 3.1 Fast clips against the real continuations of their reference frames (crossings
-                            kept, paired speed), and their speed gap against MiniMax H3's
+                            kept, paired speed), and their speed gap against MiniMax H3's on the same cities
 - generated_reliability.csv per set: split-half reliability of the city medians, and the clips per city that a
                             reliability of 0.8 would need
 
@@ -156,9 +158,12 @@ def speed_tests(clips: pl.DataFrame, crowd: pl.DataFrame) -> list:
             x, y = pair["ref"].to_numpy(), pair["median"].to_numpy()
             points = [np.array([[a, b]]) for a, b in zip(x, y)]
             rho = stats.spearmanr(x, y)
-            rows.append(row("city medians, rank correlation (Spearman, city bootstrap)", s, reference, pair.height,
-                            rho.statistic, bootstrap(points, lambda g: stats.spearmanr(*np.concatenate(g).T).statistic),
-                            "rho", rho.statistic, rho.pvalue))
+            permutation = stats.permutation_test((y,), lambda v: stats.spearmanr(v, x).statistic,
+                                                 permutation_type="pairings", n_resamples=9999, random_state=SEED)
+            rows.append(row("city medians, rank correlation (Spearman, city bootstrap, permutation p)", s, reference,
+                            pair.height, rho.statistic,
+                            bootstrap(points, lambda g: stats.spearmanr(*np.concatenate(g).T).statistic),
+                            "rho", rho.statistic, permutation.pvalue))
             test = stats.wilcoxon(y - x)
             rows.append(row("city medians, difference in m/s (Wilcoxon signed-rank, city bootstrap)", s, reference,
                             pair.height, float(np.median(y - x)),
@@ -170,6 +175,11 @@ def speed_tests(clips: pl.DataFrame, crowd: pl.DataFrame) -> list:
                 return stats.iqr(both[:, 1]) / stats.iqr(both[:, 0])
             rows.append(row("city medians, interquartile range relative to the reference (city bootstrap)", s,
                             reference, pair.height, spread(points), bootstrap(points, spread)))
+
+    crowd_here = references["crowd"].join(cities.select("city").unique(), on="city")["ref"].to_numpy()
+    rows.append(row(f"CROWD city medians over the generated cities: interquartile range (range "
+                    f"{crowd_here.min():.2f}-{crowd_here.max():.2f}, SD {crowd_here.std(ddof=1):.3f})", "crowd", "",
+                    len(crowd_here), float(stats.iqr(crowd_here))))
 
     # Does the city explain speed within a set at all? Kruskal-Wallis across cities on clip medians.
     for s in SETS:
@@ -192,17 +202,19 @@ def footage_tests(clips: pl.DataFrame, crowd: pl.DataFrame, footage: pl.DataFram
     rows = []
     ref = (crowd.filter(pl.col("n") >= MIN_TRACKS).join(footage, on=["locality", "country"], how="left")
            .rename({"locality": "city", "median": "crowd"}))
-    cities = (clips.filter(pl.col("speeds").list.len() > 0).group_by("set", "city").agg(pl.col("speeds").explode())
+    cities = (clips.filter(pl.col("speeds").list.len() > 0).group_by("set", "city")
+              .agg(pl.col("speeds").explode(), pl.len().alias("clips_with_speed"))
               .filter(pl.col("speeds").list.len() >= MIN_TRACKS)
               .with_columns(pl.col("speeds").list.median().alias("median")))
-    for s in ("minimax_h3", "veo3"):
+    # real_minimax as a control: with about ten 8-s clips per city, how close do real scenes come to CROWD?
+    for s in ("minimax_h3", "veo3", "real_minimax"):
         mine = cities.filter(pl.col("set") == s).join(ref, on="city").sort("city")
         if mine.height < 5:
             continue
         error = (mine["median"] - mine["crowd"]).abs().to_numpy()
         # the same error if the model had generated one speed, its median over cities, for every city
         guess = (mine["crowd"] - mine["median"].median()).abs().to_numpy()
-        for proxy in ("footage_h", "videos", "population", "gmp_billion_usd"):
+        for proxy in ("footage_h", "videos", "population", "gmp_billion_usd", "clips_with_speed"):
             x = mine[proxy].cast(pl.Float64).to_numpy()
             ok = ~np.isnan(x)
             rho = stats.spearmanr(x[ok], error[ok])
@@ -263,17 +275,22 @@ def veo_pair_tests(clips: pl.DataFrame, real: pl.DataFrame) -> list:
         rows.append(row("median crossing speed (m/s), clip bootstrap", "real_veo3", "", sum(map(len, groups)),
                         pooled_median(groups), bootstrap(groups, pooled_median)))
     rows += paired_speed(with_speed, "veo3", "real_veo3", "Veo 3.1 Fast minus real continuation")
-    gaps = {}
+    # Both gaps on the same cities: the cities of the Veo pairs (RQ4 compares the models on shared cities only)
+    gaps, pair_cities = {}, None
     for model, reference in (("veo3", "real_veo3"), ("minimax_h3", "real_minimax")):
-        pair = (with_speed.filter(pl.col("set") == model).select("video", "median_speed")
+        pair = (with_speed.filter(pl.col("set") == model).select("video", "city", "median_speed")
                 .join(with_speed.filter(pl.col("set") == reference).select("video", pl.col("median_speed")
                                                                            .alias("real")), on="video"))
+        if pair_cities is None:
+            pair_cities = pair["city"].unique().implode()
+        else:
+            pair = pair.filter(pl.col("city").is_in(pair_cities))
         gaps[model] = (pair["median_speed"] - pair["real"]).to_numpy()
     if len(gaps["veo3"]) >= 5:
         test = stats.mannwhitneyu(gaps["veo3"], gaps["minimax_h3"])
         rows.append(row(f"clip speed minus its real continuation: Veo 3.1 Fast ({len(gaps['veo3'])}, median "
                         f"{np.median(gaps['veo3']):+.3f}) minus MiniMax H3 ({len(gaps['minimax_h3'])}, median "
-                        f"{np.median(gaps['minimax_h3']):+.3f}) (Mann-Whitney)", "veo3", "minimax_h3",
+                        f"{np.median(gaps['minimax_h3']):+.3f}), on the cities of the Veo pairs (Mann-Whitney)", "veo3", "minimax_h3",
                         len(gaps["veo3"]) + len(gaps["minimax_h3"]),
                         float(np.median(gaps["veo3"]) - np.median(gaps["minimax_h3"])), statistic="U",
                         value=test.statistic, p=test.pvalue))
