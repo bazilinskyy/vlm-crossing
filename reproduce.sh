@@ -13,6 +13,7 @@ mkdir -p "$OUT"
 [ -f config ] || cp default.config config
 scaled=()
 [ -f results/real_minimax_480/crossings.csv ] && scaled=(--scaled results/real_minimax_480)
+[ -f results/real_veo3/crossings.csv ] && scaled+=(--veo-real results/real_veo3)
 step() { echo "=== $*"; $PY "$@" || { echo "failed: $*"; exit 1; }; }
 step generated_speeds.py --pdf-dir "$OUT"               # Table 2, city medians, correlations, paired clips
 step speed_statistics.py --pdf-dir "$OUT" "${scaled[@]}"  # tests and intervals in the text; Fig. 2
