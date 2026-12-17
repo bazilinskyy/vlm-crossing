@@ -19,10 +19,12 @@ step generated_speeds.py --pdf-dir "$OUT"               # Table 2, city medians,
 step speed_statistics.py --pdf-dir "$OUT" "${scaled[@]}"  # tests and intervals in the text; Fig. 2
 step speed_generated_vs_crowd.py --pdf "$OUT/speed_generated_vs_crowd.pdf"   # Fig. 3
 step appearance_analysis.py --from-results --pdf-dir "$OUT"                  # appearance results; map
+step real_appearance.py --from-results                                       # drift of the real continuations
 if [ -f "$(sed -n '2p' videos/generated_videos.csv | cut -d, -f5)" ]; then
   step city_frames.py --pdf-dir "$OUT"                                       # Fig. 1
 else
   echo "=== city_frames.py skipped: the videos are not in videos/ (Fig. 1 needs them)"
 fi
 echo "Figures in $OUT/; numbers in _output/ (generated_usability.csv, generated_statistics.csv,"
-echo "generated_reliability.csv, generated_correlations.csv, generated_paired_clips.csv, appearance_summary.csv)."
+echo "generated_reliability.csv, generated_correlations.csv, generated_paired_clips.csv, appearance_summary.csv,"
+echo "appearance_real.csv)."
