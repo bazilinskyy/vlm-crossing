@@ -236,7 +236,7 @@ The paper asks whether video generators reproduce the crossing behaviour of a ci
 | Veo 3.1 Fast (Tanvir) | 145 | 30 (14 with 5-11 videos, 16 with one) | 1920×1080 | 24 fps | 16 prompt tests |
 | MiniMax H3 (Zi, 6 steps on an RTX 4090) | 1,000 | 100 in 55 countries (10 each) | 864×480 | 24 fps | 56 clips Zi left out; 100 settings benchmark clips (MiniMax H3 and LTX 2.3) |
 
-All 30 Veo cities also have MiniMax videos. CROWD's reference values come from the first part of crowd-city's current run (Shadab's interim run of 17 November 2026: step 1's batches 1-101, footage from cars in a fixed random order, up to 200 hours per city when finished): for the 100 cities 5,439 hours (2.1-104 per city, median 53), 87,057 crossings and 44,590 m/s speeds; Townsville has a single speed, so the comparisons use the other 99.
+All 30 Veo cities also have MiniMax videos. CROWD's reference values come from crowd-city's final per-city table (Shadab's run of 15 December 2026, step 1: footage from cars in a fixed random order, up to 200 hours per city): for the 100 cities 11,170 hours (2.5-200 per city, median 105), 173,718 crossings and 88,573 m/s speeds; Townsville has the fewest speeds (five).
 
 **One frame per city** (`city_frames.py`: in one MiniMax H3 clip, the frame halfway through the crossing with the largest pedestrian, cropped around the pedestrian):
 
