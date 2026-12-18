@@ -28,12 +28,12 @@ uv sync
 
 | In the paper | Script | Reads |
 |---|---|---|
-| Table 1: videos per city | (counts of `videos/generated_videos.csv`) | `videos/generated_videos.csv` |
+| Videos per city (Method) | (counts of `videos/generated_videos.csv`) | `videos/generated_videos.csv` |
 | Fig. 1: one frame per city | `city_frames.py` | the videos (4TU.ResearchData), `results/minimax_h3/city_frames.csv` |
 | Appearance (CLIP) results | `appearance_analysis.py --from-results` | `results/appearance/frames.csv` |
-| Table 2, usable crossings, crossing speed and initiation time | `generated_speeds.py`, `speed_statistics.py` | `results/<set>/` |
+| Table 1, usable crossings, crossing speed and initiation time | `generated_speeds.py`, `speed_statistics.py` | `results/<set>/` |
 | Fig. 2: speed distributions and paired differences | `speed_statistics.py` | `results/` |
-| Fig. 3: speed per city | `speed_generated_vs_crowd.py` | `crowd/`, `_output/generated_speed_by_city.csv` |
+| Speed per city (supplementary figure `speed_generated_vs_crowd.pdf`) | `speed_generated_vs_crowd.py` | `crowd/`, `_output/generated_speed_by_city.csv` |
 | Differences between cities, reliability, resolution check | `speed_statistics.py` (`--scaled`) | `results/`, `crowd/` |
 
 `results/<set>/` holds the crossings that `analysis.py` counted in each set of clips, with `crowd_city/` (crowd-city's
