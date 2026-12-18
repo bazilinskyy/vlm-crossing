@@ -5,7 +5,7 @@ Reads
     --generated  the same table per video model, with a column model (veo3, minimax_h3); cities without
                  a value get no bar, so the figure can be drawn before the videos are analysed
     --videos     videos/generated_videos.csv from fetch_generated_videos.py (videos per model and city)
-and writes <output>/figures/speed_generated_vs_crowd.html (and .png/.eps when save_images is true); with --pdf also a
+and writes <output>/figures/speed_generated_vs_crowd.html (and .png when save_images is true); with --pdf also a
 one-page dot plot of the same values for the paper (speed_generated_vs_crowd_page).
 
     uv run python speed_generated_vs_crowd.py \\

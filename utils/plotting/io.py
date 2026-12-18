@@ -21,9 +21,9 @@ class IO:
         os.makedirs(path, exist_ok=True)
         return path
 
-    def save_plotly_figure(self, fig, filename, width=1600, height=900, scale=1, save_png=True, save_eps=True):
+    def save_plotly_figure(self, fig, filename, width=1600, height=900, scale=1, save_png=True, save_eps=False):
         """
-        Save a Plotly figure as HTML, and as PNG and EPS when save_images is true.
+        Save a Plotly figure as HTML, and as PNG (and EPS with save_eps, which needs poppler) when save_images is true.
 
         The HTML file is opened in the default browser when open_figures is true.
 
